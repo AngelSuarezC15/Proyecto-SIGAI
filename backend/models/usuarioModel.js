@@ -87,8 +87,117 @@ async function crearUsuarioConPerfil(usuario) {
   }
 }
 
+// Listar todos los usuarios con sus perfiles
+async function listarUsuarios() {
+  const [rows] = await pool.execute(
+    `SELECT
+            u.id_usuario,
+            u.nombres,
+            u.apellidos,
+            u.correo,
+            u.rol,
+            u.estado,
+            u.fecha_creacion,
+            u.fecha_actualizacion,
+            d.id_docente,
+            d.especialidad,
+            e.id_estudiante,
+            e.codigo_estudiante,
+            e.curso,
+            e.paralelo
+        FROM usuarios u
+        LEFT JOIN docentes d
+            ON u.id_usuario = d.id_usuario
+        LEFT JOIN estudiantes e
+            ON u.id_usuario = e.id_usuario
+        ORDER BY u.id_usuario DESC`,
+  );
+
+  return rows;
+}
+
+// Actualizar los datos de un usuario y su perfil
+async function actualizarUsuarioConPerfil(id_usuario, datos) {
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // Comprobar que el usuario existe y obtener su rol
+    const [usuarios] = await connection.execute(
+      `SELECT rol
+             FROM usuarios
+             WHERE id_usuario = ?
+             FOR UPDATE`,
+      [id_usuario],
+    );
+
+    if (usuarios.length === 0) {
+      const error = new Error("Usuario no encontrado.");
+      error.code = "USER_NOT_FOUND";
+      throw error;
+    }
+
+    const rol = usuarios[0].rol;
+
+    // Actualizar información general
+    await connection.execute(
+      `UPDATE usuarios
+             SET nombres = ?,
+                 apellidos = ?,
+                 correo = ?
+             WHERE id_usuario = ?`,
+      [datos.nombres, datos.apellidos, datos.correo, id_usuario],
+    );
+
+    // Actualizar información específica según el rol
+    if (rol === "DOCENTE") {
+      await connection.execute(
+        `UPDATE docentes
+                 SET especialidad = ?
+                 WHERE id_usuario = ?`,
+        [datos.especialidad || null, id_usuario],
+      );
+    }
+
+    if (rol === "ESTUDIANTE") {
+      await connection.execute(
+        `UPDATE estudiantes
+                 SET codigo_estudiante = ?,
+                     curso = ?,
+                     paralelo = ?
+                 WHERE id_usuario = ?`,
+        [datos.codigo_estudiante, datos.curso, datos.paralelo, id_usuario],
+      );
+    }
+
+    await connection.commit();
+
+    return rol;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+async function cambiarEstadoUsuario(id_usuario, estado) {
+  const [resultado] = await pool.execute(
+    `UPDATE usuarios
+     SET estado = ?
+     WHERE id_usuario = ?`,
+    [estado, id_usuario],
+  );
+
+  return resultado.affectedRows;
+}
+
 module.exports = {
   buscarPorCorreo,
   buscarPorId,
   crearUsuarioConPerfil,
+  listarUsuarios,
+  actualizarUsuarioConPerfil,
+  cambiarEstadoUsuario,
 };

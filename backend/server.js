@@ -5,6 +5,7 @@ require("dotenv").config();
 const { pool, testConnection } = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 const usuarioRoutes = require("./routes/usuarioRoutes");
+const actividadRoutes = require("./routes/actividadRoutes");
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/usuarios", usuarioRoutes);
+app.use("/api/actividades", actividadRoutes);
 
 // Ruta principal
 app.get("/", (req, res) => {

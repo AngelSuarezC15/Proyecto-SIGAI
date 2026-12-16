@@ -1,31 +1,53 @@
 const jwt = require("jsonwebtoken");
+const usuarioModel = require("../models/usuarioModel");
 
-// Verificar que el usuario tenga un token válido
-function verificarToken(req, res, next) {
+async function verificarToken(req, res, next) {
+  const encabezado = req.headers.authorization;
+
+  if (!encabezado || !encabezado.startsWith("Bearer ")) {
+    return res.status(401).json({
+      mensaje: "Acceso denegado. Se requiere un token.",
+    });
+  }
+
+  const token = encabezado.split(" ")[1];
+
+  let datosToken;
+
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        mensaje: "Acceso denegado. Se requiere autenticación.",
-      });
-    }
-
-    const token = authHeader.split(" ")[1];
-
-    const datosUsuario = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.usuario = datosUsuario;
-
-    next();
+    datosToken = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return res.status(401).json({
       mensaje: "Token inválido o expirado.",
     });
   }
+
+  try {
+    const usuario = await usuarioModel.buscarPorId(datosToken.id_usuario);
+
+    if (!usuario) {
+      return res.status(401).json({
+        mensaje: "El usuario ya no existe.",
+      });
+    }
+
+    if (usuario.estado !== "ACTIVO") {
+      return res.status(403).json({
+        mensaje: "La cuenta se encuentra desactivada.",
+      });
+    }
+
+    req.usuario = datosToken;
+    next();
+  } catch (error) {
+    console.error("Error al verificar el usuario:", error);
+
+    return res.status(500).json({
+      mensaje: "Error interno al verificar la autenticación.",
+    });
+  }
 }
 
-// Verificar que el usuario tenga uno de los roles permitidos
 function verificarRol(...rolesPermitidos) {
   return (req, res, next) => {
     if (!req.usuario || !rolesPermitidos.includes(req.usuario.rol)) {

@@ -1,5 +1,5 @@
 const express = require("express");
-const { body, validationResult } = require("express-validator");
+const { body, param, validationResult } = require("express-validator");
 
 const usuarioController = require("../controllers/usuarioController");
 
@@ -75,6 +75,61 @@ router.post(
   ],
   validarDatos,
   usuarioController.registrarUsuario,
+);
+
+// Consultar todos los usuarios (solo administrador)
+router.get(
+  "/",
+  verificarToken,
+  verificarRol("ADMINISTRADOR"),
+  usuarioController.listarUsuarios,
+);
+
+// Actualizar un usuario (solo administrador)
+router.put(
+  "/:id",
+  verificarToken,
+  verificarRol("ADMINISTRADOR"),
+  [
+    body("nombres")
+      .trim()
+      .notEmpty()
+      .withMessage("Los nombres son obligatorios."),
+
+    body("apellidos")
+      .trim()
+      .notEmpty()
+      .withMessage("Los apellidos son obligatorios."),
+
+    body("correo")
+      .isEmail()
+      .withMessage("Ingrese un correo válido.")
+      .normalizeEmail(),
+
+    body("especialidad").optional().trim(),
+    body("codigo_estudiante").optional().trim(),
+    body("curso").optional().trim(),
+    body("paralelo").optional().trim(),
+  ],
+  validarDatos,
+  usuarioController.actualizarUsuario,
+);
+
+router.patch(
+  "/:id/estado",
+  verificarToken,
+  verificarRol("ADMINISTRADOR"),
+  [
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del usuario debe ser un número válido."),
+
+    body("estado")
+      .isIn(["ACTIVO", "INACTIVO"])
+      .withMessage("El estado debe ser ACTIVO o INACTIVO."),
+  ],
+  validarDatos,
+  usuarioController.cambiarEstadoUsuario,
 );
 
 module.exports = router;
