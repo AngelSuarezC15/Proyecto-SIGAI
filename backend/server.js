@@ -6,6 +6,8 @@ const { pool, testConnection } = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 const usuarioRoutes = require("./routes/usuarioRoutes");
 const actividadRoutes = require("./routes/actividadRoutes");
+const evaluacionRoutes = require("./routes/evaluacionRoutes");
+const intentoRoutes = require("./routes/intentoRoutes");
 
 const app = express();
 
@@ -15,6 +17,8 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/usuarios", usuarioRoutes);
 app.use("/api/actividades", actividadRoutes);
+app.use("/api/evaluaciones", evaluacionRoutes);
+app.use("/api/intentos", intentoRoutes);
 
 // Ruta principal
 app.get("/", (req, res) => {
