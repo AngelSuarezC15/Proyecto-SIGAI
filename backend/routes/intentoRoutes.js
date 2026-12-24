@@ -51,4 +51,17 @@ router.get(
   intentoController.listarIntentos,
 );
 
+router.patch(
+  "/:id_intento/finalizar",
+  verificarToken,
+  verificarRol("ESTUDIANTE"),
+  [
+    param("id_intento")
+      .isInt({ min: 1 })
+      .withMessage("El ID del intento no es válido."),
+  ],
+  validarDatos,
+  intentoController.finalizarIntento,
+);
+
 module.exports = router;

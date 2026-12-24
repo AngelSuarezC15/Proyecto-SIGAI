@@ -116,8 +116,59 @@ async function listarIntentos(req, res) {
   }
 }
 
+async function finalizarIntento(req, res) {
+  try {
+    const id_estudiante = await intentoModel.buscarIdEstudiantePorUsuario(
+      req.usuario.id_usuario,
+    );
+
+    if (!id_estudiante) {
+      return res.status(403).json({
+        mensaje: "El usuario no tiene un perfil de estudiante.",
+      });
+    }
+
+    const resultado = await intentoModel.finalizarIntento(
+      Number(req.params.id_intento),
+      id_estudiante,
+    );
+
+    if (resultado.error === "INTENTO_NO_ENCONTRADO") {
+      return res.status(404).json({
+        mensaje: "El intento no existe o no pertenece al estudiante.",
+      });
+    }
+
+    if (resultado.error === "INTENTO_NO_EN_PROCESO") {
+      return res.status(409).json({
+        mensaje: "El intento ya fue finalizado o no está en proceso.",
+      });
+    }
+
+    if (resultado.error === "PREGUNTAS_SIN_RESPONDER") {
+      return res.status(400).json({
+        mensaje:
+          "No puedes finalizar la evaluación porque existen preguntas sin responder.",
+        preguntas_pendientes: resultado.total,
+      });
+    }
+
+    return res.status(200).json({
+      mensaje: "Evaluación finalizada correctamente.",
+      ...resultado,
+    });
+  } catch (error) {
+    console.error("Error al finalizar intento:", error);
+
+    return res.status(500).json({
+      mensaje: "Error interno al finalizar la evaluación.",
+    });
+  }
+}
+
 module.exports = {
   listarEvaluacionesDisponibles,
   registrarIntento,
   listarIntentos,
+  finalizarIntento,
 };

@@ -148,9 +148,79 @@ async function listarPorEstudiante(id_estudiante) {
   return filas;
 }
 
+async function finalizarIntento(id_intento, id_estudiante) {
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [intentos] = await connection.execute(
+      `SELECT id_intento, id_evaluacion, estado
+       FROM intentos_evaluacion
+       WHERE id_intento = ?
+         AND id_estudiante = ?
+       FOR UPDATE`,
+      [id_intento, id_estudiante],
+    );
+
+    if (intentos.length === 0) {
+      await connection.rollback();
+      return { error: "INTENTO_NO_ENCONTRADO" };
+    }
+
+    if (intentos[0].estado !== "EN_PROCESO") {
+      await connection.rollback();
+      return { error: "INTENTO_NO_EN_PROCESO" };
+    }
+
+    const id_evaluacion = intentos[0].id_evaluacion;
+
+    const [pendientes] = await connection.execute(
+      `SELECT COUNT(*) AS total
+       FROM preguntas_evaluacion p
+       LEFT JOIN respuestas_estudiante r
+         ON r.id_pregunta = p.id_pregunta
+        AND r.id_intento = ?
+       WHERE p.id_evaluacion = ?
+         AND p.estado = 'ACTIVA'
+         AND r.id_respuesta IS NULL`,
+      [id_intento, id_evaluacion],
+    );
+
+    if (Number(pendientes[0].total) > 0) {
+      await connection.rollback();
+      return {
+        error: "PREGUNTAS_SIN_RESPONDER",
+        total: Number(pendientes[0].total),
+      };
+    }
+
+    await connection.execute(
+      `UPDATE intentos_evaluacion
+       SET estado = 'FINALIZADO',
+           fecha_fin = NOW()
+       WHERE id_intento = ?`,
+      [id_intento],
+    );
+
+    await connection.commit();
+
+    return {
+      id_intento,
+      estado: "FINALIZADO",
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 module.exports = {
   buscarIdEstudiantePorUsuario,
   listarEvaluacionesDisponibles,
   crearIntento,
   listarPorEstudiante,
+  finalizarIntento,
 };

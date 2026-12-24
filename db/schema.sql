@@ -251,3 +251,130 @@ CREATE TABLE recomendaciones (
         ON UPDATE CASCADE
         ON DELETE RESTRICT
 ) ENGINE=InnoDB;
+*
+/*-------------------------------------------------------------------*/
+
+
+USE sigai_db;
+
+-- ==========================================
+-- 11. TABLA: preguntas_evaluacion
+-- ==========================================
+
+CREATE TABLE preguntas_evaluacion (
+    id_pregunta BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_evaluacion BIGINT UNSIGNED NOT NULL,
+    id_competencia BIGINT UNSIGNED NOT NULL,
+    enunciado TEXT NOT NULL,
+    tipo_pregunta ENUM(
+        'OPCION_MULTIPLE',
+        'VERDADERO_FALSO',
+        'RESPUESTA_ABIERTA',
+        'AUDIO'
+    ) NOT NULL,
+    puntaje_maximo DECIMAL(5,2) NOT NULL DEFAULT 1.00,
+    orden INT UNSIGNED NOT NULL DEFAULT 1,
+    estado ENUM('ACTIVA', 'INACTIVA') NOT NULL DEFAULT 'ACTIVA',
+    fecha_creacion TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id_pregunta),
+
+    UNIQUE KEY uk_pregunta_evaluacion_competencia (
+        id_pregunta,
+        id_evaluacion,
+        id_competencia
+    ),
+
+    CONSTRAINT fk_pregunta_evaluacion_competencia
+        FOREIGN KEY (id_evaluacion, id_competencia)
+        REFERENCES evaluacion_competencias (
+            id_evaluacion,
+            id_competencia
+        )
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT chk_pregunta_puntaje
+        CHECK (puntaje_maximo > 0)
+
+) ENGINE=InnoDB;
+
+
+-- ==========================================
+-- 12. TABLA: opciones_pregunta
+-- ==========================================
+
+CREATE TABLE opciones_pregunta (
+    id_opcion BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_pregunta BIGINT UNSIGNED NOT NULL,
+    texto_opcion TEXT NOT NULL,
+    es_correcta BOOLEAN NOT NULL DEFAULT FALSE,
+    orden INT UNSIGNED NOT NULL DEFAULT 1,
+
+    PRIMARY KEY (id_opcion),
+
+    CONSTRAINT fk_opcion_pregunta
+        FOREIGN KEY (id_pregunta)
+        REFERENCES preguntas_evaluacion (id_pregunta)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- ==========================================
+-- 13. TABLA: respuestas_estudiante
+-- ==========================================
+
+CREATE TABLE respuestas_estudiante (
+    id_respuesta BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_intento BIGINT UNSIGNED NOT NULL,
+    id_pregunta BIGINT UNSIGNED NOT NULL,
+    id_opcion BIGINT UNSIGNED NULL,
+    respuesta_texto TEXT NULL,
+    archivo_url VARCHAR(500) NULL,
+    calificacion_obtenida DECIMAL(5,2) NULL,
+
+    estado_revision ENUM(
+        'PENDIENTE',
+        'AUTO_CALIFICADA',
+        'PENDIENTE_REVISION',
+        'CALIFICADA_MANUAL'
+    ) NOT NULL DEFAULT 'PENDIENTE',
+
+    observacion TEXT NULL,
+    fecha_respuesta TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_revision DATETIME NULL,
+
+    PRIMARY KEY (id_respuesta),
+
+    UNIQUE KEY uk_respuesta_intento_pregunta (
+        id_intento,
+        id_pregunta
+    ),
+
+    CONSTRAINT fk_respuesta_intento
+        FOREIGN KEY (id_intento)
+        REFERENCES intentos_evaluacion (id_intento)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_respuesta_pregunta
+        FOREIGN KEY (id_pregunta)
+        REFERENCES preguntas_evaluacion (id_pregunta)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_respuesta_opcion
+        FOREIGN KEY (id_opcion)
+        REFERENCES opciones_pregunta (id_opcion)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE,
+
+    CONSTRAINT chk_respuesta_calificacion
+        CHECK (
+            calificacion_obtenida IS NULL
+            OR calificacion_obtenida >= 0
+        )
+
+) ENGINE=InnoDB;

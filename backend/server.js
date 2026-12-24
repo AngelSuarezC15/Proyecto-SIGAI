@@ -8,6 +8,9 @@ const usuarioRoutes = require("./routes/usuarioRoutes");
 const actividadRoutes = require("./routes/actividadRoutes");
 const evaluacionRoutes = require("./routes/evaluacionRoutes");
 const intentoRoutes = require("./routes/intentoRoutes");
+const preguntaRoutes = require("./routes/preguntaRoutes");
+const respuestaRoutes = require("./routes/respuestaRoutes");
+const resultadoRoutes = require("./routes/resultadoRoutes");
 
 const app = express();
 
@@ -19,6 +22,9 @@ app.use("/api/usuarios", usuarioRoutes);
 app.use("/api/actividades", actividadRoutes);
 app.use("/api/evaluaciones", evaluacionRoutes);
 app.use("/api/intentos", intentoRoutes);
+app.use("/api/preguntas", preguntaRoutes);
+app.use("/api/respuestas", respuestaRoutes);
+app.use("/api/resultados", resultadoRoutes);
 
 // Ruta principal
 app.get("/", (req, res) => {
